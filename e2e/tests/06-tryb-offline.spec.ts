@@ -25,8 +25,9 @@ test.describe('Praca bez połączenia i synchronizacja', () => {
     await expect(tekst(page, 'Na tej lokalizacji nie ma jeszcze tego materiału')).toBeVisible();
     await przycisk(page, 'Zapisz przyjęcie').click();
 
-    await expect(tekst(page, /Utworzono nową partię z kodem OFF-/)).toBeVisible();
-    await przycisk(page, 'Później').click();
+    // Partia ma tymczasowy kod, wiec aplikacja nie proponuje wydruku etykiety.
+    await expect(tekst(page, /Etykietę będzie można wydrukować po synchronizacji/)).toBeVisible();
+    await expect(page.getByText('Nowa etykieta')).toHaveCount(0);
     await expect(tekst(page, /Kod partii: OFF-/)).toBeVisible();
 
     // 4. Funkcje wymagajace polaczenia informuja o tym uzytkownika.

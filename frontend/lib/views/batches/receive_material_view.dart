@@ -158,18 +158,23 @@ class _ReceiveMaterialViewState extends State<ReceiveMaterialView> {
       },
       (batch) async {
         final wasNewBatch = _existingBatch == null;
+        // Partia z kodem OFF- istnieje na razie tylko na telefonie. Jej kod
+        // zmieni sie po synchronizacji, wiec etykiety jeszcze nie drukujemy.
+        final isTemporaryBatch = batch.batchCode.startsWith('OFF-');
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              wasNewBatch
+              isTemporaryBatch
+                  ? 'Zapisano bez połączenia. Etykietę będzie można wydrukować po synchronizacji.'
+                  : wasNewBatch
                   ? 'Utworzono nową partię ${batch.batchCode}.'
                   : 'Dodano $quantity szt. do partii ${batch.batchCode}.',
             ),
           ),
         );
 
-        if (wasNewBatch && mounted) {
+        if (wasNewBatch && !isTemporaryBatch && mounted) {
           final shouldPrint = await showDialog<bool>(
             context: context,
             builder: (dialogContext) => AlertDialog(

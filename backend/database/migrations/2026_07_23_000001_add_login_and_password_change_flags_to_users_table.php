@@ -17,7 +17,8 @@ return new class extends Migration
             $table->boolean('must_change_password')->default(true)->after('password');
         });
 
-        $users = User::query()->orderBy('id')->get();
+        // Bez zakresu SoftDeletes - kolumna deleted_at powstaje dopiero w pozniejszej migracji.
+        $users = User::withoutGlobalScopes()->orderBy('id')->get();
 
         foreach ($users as $user) {
             $user->update([

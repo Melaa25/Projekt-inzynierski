@@ -9,6 +9,9 @@ import 'views/auth/change_password_view.dart';
 import 'views/auth/login_view.dart';
 import 'views/home_view.dart';
 
+// Pozwala pokazac komunikat o wyniku synchronizacji na dowolnym ekranie.
+final GlobalKey<ScaffoldMessengerState> scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await setupDependencies();
@@ -25,6 +28,16 @@ Future<void> main() async {
   connectivity.addListener(() {
     if (connectivity.isOnline) {
       syncService.syncNow();
+    }
+  });
+
+  // Po zakonczeniu synchronizacji pracownik widzi, ile operacji wyslano,
+  // a ile serwer odrzucil.
+  syncService.addListener(() {
+    final message = syncService.lastResultMessage;
+
+    if (!syncService.isSyncing && message != null) {
+      scaffoldMessengerKey.currentState?.showSnackBar(SnackBar(content: Text(message)));
     }
   });
 
@@ -53,6 +66,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'Magazyn',
       debugShowCheckedModeBanner: false,
+      scaffoldMessengerKey: scaffoldMessengerKey,
       theme: AppTheme.light,
       home: startView,
     );

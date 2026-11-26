@@ -3,10 +3,14 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
 class MaterialBatch extends Model
 {
+    // Usunieta partia jest tylko wycofywana z uzycia, zeby historia ruchow zostala.
+    use SoftDeletes;
+
     public const TYPE_MATERIAL = 'material';
     public const TYPE_WASTE = 'waste';
 
@@ -59,7 +63,8 @@ class MaterialBatch extends Model
 
     public function material()
     {
-        return $this->belongsTo(Material::class);
+        // Partia moze wskazywac na material wycofany z uzycia - nadal pokazujemy jego nazwe.
+        return $this->belongsTo(Material::class)->withTrashed();
     }
 
     public function currentLocation()
@@ -88,7 +93,8 @@ class MaterialBatch extends Model
             ? 'ODP'
             : static::buildMaterialPrefix($batch->material?->name ?? '');
 
-        $lastCodeForPrefix = static::query()
+        // Liczymy tez partie wycofane, zeby ich kod nie zostal nadany drugi raz.
+        $lastCodeForPrefix = static::withTrashed()
             ->where('batch_code', 'like', $prefix.'-%')
             ->orderByDesc('batch_code')
             ->value('batch_code');

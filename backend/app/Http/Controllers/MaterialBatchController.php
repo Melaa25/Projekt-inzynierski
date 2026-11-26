@@ -10,6 +10,7 @@ use App\Models\MaterialBatch;
 use App\Models\MaterialMovement;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class MaterialBatchController extends Controller
@@ -66,7 +67,7 @@ class MaterialBatchController extends Controller
     public function suggestExisting(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'material_id' => ['nullable', 'integer', 'exists:materials,id'],
+            'material_id' => ['nullable', 'integer', 'exists:materials,id,deleted_at,NULL'],
             'type' => ['required', 'string', 'in:material,waste'],
             'location_id' => ['required', 'integer', 'exists:warehouse_locations,id'],
         ]);
@@ -143,7 +144,8 @@ class MaterialBatchController extends Controller
                 'type' => 'received',
                 'quantity_delta' => $data['quantity'],
                 'note' => $data['note'] ?? null,
-                'performed_at' => $data['performed_at'] ?? now(),
+                // Czas z telefonu zapisujemy zawsze w UTC, nawet gdy przyszedl z inna strefa.
+                'performed_at' => isset($data['performed_at']) ? Carbon::parse($data['performed_at'])->utc() : now(),
                 'previous_status' => MaterialBatch::STATUS_IN_STOCK,
                 'new_status' => MaterialBatch::STATUS_IN_STOCK,
                 'previous_location_id' => $data['location_id'],
@@ -216,7 +218,8 @@ class MaterialBatchController extends Controller
                 'type' => 'received',
                 'quantity_delta' => $data['quantity'],
                 'note' => $data['note'] ?? null,
-                'performed_at' => $data['performed_at'] ?? now(),
+                // Czas z telefonu zapisujemy zawsze w UTC, nawet gdy przyszedl z inna strefa.
+                'performed_at' => isset($data['performed_at']) ? Carbon::parse($data['performed_at'])->utc() : now(),
                 'previous_status' => MaterialBatch::STATUS_IN_STOCK,
                 'new_status' => MaterialBatch::STATUS_IN_STOCK,
                 'previous_location_id' => $data['location_id'],
@@ -263,7 +266,8 @@ class MaterialBatchController extends Controller
                 'quantity_delta' => -$data['quantity'],
                 'destination' => $data['destination'] ?? null,
                 'note' => $data['note'] ?? null,
-                'performed_at' => $data['performed_at'] ?? now(),
+                // Czas z telefonu zapisujemy zawsze w UTC, nawet gdy przyszedl z inna strefa.
+                'performed_at' => isset($data['performed_at']) ? Carbon::parse($data['performed_at'])->utc() : now(),
                 'previous_status' => $batch->status,
                 'new_status' => $batch->status,
                 'previous_location_id' => $batch->current_location_id,
@@ -303,7 +307,8 @@ class MaterialBatchController extends Controller
                 'type' => 'status_change',
                 'quantity_delta' => 0,
                 'note' => $data['note'] ?? null,
-                'performed_at' => $data['performed_at'] ?? now(),
+                // Czas z telefonu zapisujemy zawsze w UTC, nawet gdy przyszedl z inna strefa.
+                'performed_at' => isset($data['performed_at']) ? Carbon::parse($data['performed_at'])->utc() : now(),
                 'previous_status' => $previousStatus,
                 'new_status' => $data['status'],
                 'previous_location_id' => $batch->current_location_id,
@@ -318,10 +323,11 @@ class MaterialBatchController extends Controller
 
     public function destroy(MaterialBatch $batch): JsonResponse
     {
+        // Partia znika z listy, ale zostaje w bazie razem z historia ruchow.
         $batch->delete();
 
         return response()->json([
-            'message' => 'Batch deleted successfully',
+            'message' => 'Partia została wycofana z użycia. Historia ruchów została zachowana.',
         ]);
     }
 }

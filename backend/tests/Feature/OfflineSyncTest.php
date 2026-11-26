@@ -142,6 +142,23 @@ class OfflineSyncTest extends TestCase
         $this->assertTrue($movement->performed_at->lt($movement->created_at));
     }
 
+    public function test_performed_at_with_time_zone_is_stored_in_utc(): void
+    {
+        // 8:15 czasu polskiego (UTC+1) to 7:15 UTC.
+        $this->postJson('/api/batches/receive-material', [
+            'material_id' => $this->material->id,
+            'quantity' => 10,
+            'location_id' => $this->shelf->id,
+            'client_operation_id' => '0b8e5f3a-2222-4a8b-8c11-000000000008',
+            'performed_at' => '2026-11-10T08:15:00+01:00',
+        ])->assertCreated();
+
+        $this->assertDatabaseHas('material_movements', [
+            'client_operation_id' => '0b8e5f3a-2222-4a8b-8c11-000000000008',
+            'performed_at' => '2026-11-10 07:15:00',
+        ]);
+    }
+
     public function test_unknown_client_uuid_returns_not_found(): void
     {
         $this->postJson('/api/batches/nieistniejacy-uuid/issue', [

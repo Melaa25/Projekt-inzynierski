@@ -27,12 +27,14 @@ class MaterialMovement extends Model
 
     public function batch()
     {
-        return $this->belongsTo(MaterialBatch::class, 'material_batch_id');
+        // Historia pokazuje takze ruchy partii wycofanych z uzycia.
+        return $this->belongsTo(MaterialBatch::class, 'material_batch_id')->withTrashed();
     }
 
     public function user()
     {
-        return $this->belongsTo(User::class);
+        // Wykonawca ruchu jest znany takze po wycofaniu jego konta.
+        return $this->belongsTo(User::class)->withTrashed();
     }
 
     public function previousLocation()

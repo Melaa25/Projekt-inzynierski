@@ -7,6 +7,7 @@ use App\Http\Requests\UpdateMaterialRequest;
 use App\Models\Material;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class MaterialController extends Controller
 {
@@ -45,10 +46,15 @@ class MaterialController extends Controller
 
     public function destroy(Material $material): JsonResponse
     {
-        $material->delete();
+        // Material i jego partie sa wycofywane z uzycia, a nie kasowane z bazy,
+        // wiec historia ruchow tych partii zostaje.
+        DB::transaction(function () use ($material): void {
+            $material->batches()->delete();
+            $material->delete();
+        });
 
         return response()->json([
-            'message' => 'Material deleted successfully',
+            'message' => 'Materiał został wycofany z użycia. Historia ruchów została zachowana.',
         ]);
     }
 }

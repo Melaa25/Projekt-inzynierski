@@ -365,6 +365,13 @@ class _BatchDetailsViewState extends State<BatchDetailsView> {
       return;
     }
 
+    if (batch.batchCode.startsWith('OFF-')) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Etykietę będzie można wydrukować po synchronizacji.')),
+      );
+      return;
+    }
+
     try {
       await BatchLabelPrintService.printSingleLabel(batch);
     } catch (e) {
@@ -548,9 +555,14 @@ class _BatchDetailsViewState extends State<BatchDetailsView> {
                             SizedBox(
                               width: double.infinity,
                               child: OutlinedButton.icon(
-                                onPressed: _printLabel,
+                                // Tymczasowego kodu OFF- nie drukujemy - zmieni sie po synchronizacji.
+                                onPressed: _batch!.batchCode.startsWith('OFF-') ? null : _printLabel,
                                 icon: const Icon(Icons.print_rounded),
-                                label: const Text('Drukuj etykietę'),
+                                label: Text(
+                                  _batch!.batchCode.startsWith('OFF-')
+                                      ? 'Etykieta po synchronizacji'
+                                      : 'Drukuj etykietę',
+                                ),
                               ),
                             ),
                             if (canManage) ...[

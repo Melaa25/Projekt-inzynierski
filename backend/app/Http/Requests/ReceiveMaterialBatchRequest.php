@@ -14,10 +14,10 @@ class ReceiveMaterialBatchRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'material_id' => ['required', 'integer', 'exists:materials,id'],
+            'material_id' => ['required', 'integer', 'exists:materials,id,deleted_at,NULL'],
             'quantity' => ['required', 'integer', 'min:1'],
             'location_id' => ['required', 'integer', 'exists:warehouse_locations,id'],
-            'target_batch_id' => ['nullable', 'integer', 'exists:material_batches,id'],
+            'target_batch_id' => ['nullable', 'integer', 'exists:material_batches,id,deleted_at,NULL'],
             'target_batch_uuid' => ['nullable', 'string', 'max:64'],
             'note' => ['nullable', 'string'],
             'client_uuid' => ['nullable', 'string', 'max:64'],

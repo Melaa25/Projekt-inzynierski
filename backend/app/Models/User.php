@@ -7,6 +7,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
@@ -17,7 +18,8 @@ use Laravel\Sanctum\HasApiTokens;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, Notifiable;
+    // Usuniete konto jest tylko wycofywane, zeby w historii ruchow zostal wykonawca.
+    use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
 
     public const ROLE_ADMIN = 'admin';
     public const ROLE_MANAGER = 'kierownik';
@@ -42,7 +44,8 @@ class User extends Authenticatable
         $login = $baseLogin;
         $suffix = 2;
 
-        while (static::query()
+        // Sprawdzamy tez konta wycofane, bo ich login nadal jest zajety w bazie.
+        while (static::withTrashed()
             ->where('login', $login)
             ->when($ignoreUserId !== null, fn ($query) => $query->where('id', '!=', $ignoreUserId))
             ->exists()) {

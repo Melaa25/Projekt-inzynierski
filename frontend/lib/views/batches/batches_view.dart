@@ -224,7 +224,17 @@ class _BatchesViewState extends State<BatchesView> {
   }
 
   Future<void> _printSelectedLabels() async {
-    final selected = _batches.where((batch) => _selectedBatchIds.contains(batch.id)).toList();
+    final allSelected = _batches.where((batch) => _selectedBatchIds.contains(batch.id)).toList();
+    // Partii z tymczasowym kodem OFF- nie drukujemy przed synchronizacja.
+    final selected = allSelected.where((batch) => !batch.batchCode.startsWith('OFF-')).toList();
+    final skippedCount = allSelected.length - selected.length;
+
+    if (selected.isEmpty && skippedCount > 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Etykiety partii zapisanych bez połączenia można wydrukować po synchronizacji.')),
+      );
+      return;
+    }
 
     if (selected.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -245,7 +255,13 @@ class _BatchesViewState extends State<BatchesView> {
       }
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Przygotowano ${selected.length} etykiet do wydruku.')),
+        SnackBar(
+          content: Text(
+            skippedCount > 0
+                ? 'Przygotowano ${selected.length} etykiet. Pominięto $skippedCount partii bez synchronizacji.'
+                : 'Przygotowano ${selected.length} etykiet do wydruku.',
+          ),
+        ),
       );
       _clearSelection();
     } catch (e) {

@@ -105,6 +105,9 @@ class IssueBatchTest extends TestCase
         Sanctum::actingAs(User::factory()->create(['role' => User::ROLE_MANAGER]));
 
         $this->deleteJson('/api/batches/'.$this->batch->id)->assertOk();
-        $this->assertDatabaseCount('material_batches', 0);
+
+        // Partia znika z listy, ale zostaje w bazie jako wycofana.
+        $this->assertSoftDeleted('material_batches', ['id' => $this->batch->id]);
+        $this->getJson('/api/batches')->assertOk()->assertJsonCount(0);
     }
 }

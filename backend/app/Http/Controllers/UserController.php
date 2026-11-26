@@ -66,10 +66,14 @@ class UserController extends Controller
             ], 422);
         }
 
+        // Konto jest wycofywane, a nie kasowane - w historii ruchow zostaje
+        // informacja, kto wykonal operacje. Tokeny usuwamy, zeby od razu
+        // przestaly dzialac.
+        $user->tokens()->delete();
         $user->delete();
 
         return response()->json([
-            'message' => 'Uzytkownik zostal usuniety.',
+            'message' => 'Konto zostało wycofane. Historia ruchów tego użytkownika została zachowana.',
         ]);
     }
 }

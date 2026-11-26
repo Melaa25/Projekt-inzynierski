@@ -45,76 +45,102 @@ class SyncService extends ChangeNotifier {
     if (_isSyncing) {
       return;
     }
-
-    if (!authService.isAuthenticated) {
-      return;
-    }
-
-    final operations = queue.readAll().where((operation) => !operation.isFailed).toList();
-
-    if (operations.isEmpty) {
-      return;
-    }
-
-    final isOnline = await connectivity.checkNow();
-
-    if (!isOnline) {
-      return;
-    }
-
     _isSyncing = true;
     _lastResultMessage = null;
-    notifyListeners();
 
-    var sentCount = 0;
-    var failedCount = 0;
+    try {
+      if (!authService.isAuthenticated) {
+        return;
+      }
 
-    for (final operation in operations) {
-      try {
-        await dio.post(operation.endpoint, data: operation.payload);
-        await queue.remove(operation.id);
-        sentCount++;
-      } on DioException catch (e) {
-        if (_isNetworkError(e)) {
-          // Siec padla w trakcie - reszta kolejki poczeka na nastepna probe.
-          connectivity.reportFailure();
-          break;
+      final allOperations = queue.readAll();
+      final operations = allOperations.where((operation) => !operation.isFailed).toList();
+
+      if (operations.isEmpty) {
+        return;
+      }
+
+      final isOnline = await connectivity.checkNow();
+
+      if (!isOnline) {
+        return;
+      }
+
+      notifyListeners();
+      final rejectedBatchUuids = <String>{};
+
+      for (final operation in allOperations) {
+        final clientUuid = operation.payload['client_uuid'];
+        if (operation.isFailed && clientUuid is String) {
+          rejectedBatchUuids.add(clientUuid);
+        }
+      }
+
+      var sentCount = 0;
+      var failedCount = 0;
+
+      for (final operation in operations) {
+        final targetUuid = operation.payload['target_batch_uuid'];
+        final dependsOnRejectedBatch = rejectedBatchUuids.any(
+          (uuid) => operation.endpoint.contains(uuid) || targetUuid == uuid,
+        );
+
+        if (dependsOnRejectedBatch) {
+          await queue.markFailed(
+            operation.id,
+            'Nie wysłano, ponieważ serwer odrzucił wcześniejsze przyjęcie tej partii.',
+          );
+          failedCount++;
+          continue;
         }
 
-        // Serwer odrzucil operacje (np. ktos w miedzyczasie wydal ten material).
-        await queue.markFailed(operation.id, _mapDioError(e));
-        failedCount++;
-      } catch (_) {
-        await queue.markFailed(operation.id, 'Nieoczekiwany błąd podczas wysyłania.');
-        failedCount++;
+        try {
+          await dio.post(operation.endpoint, data: operation.payload);
+          await queue.remove(operation.id);
+          sentCount++;
+        } on DioException catch (e) {
+          if (_isNetworkError(e)) {
+            // Siec padla w trakcie - reszta kolejki poczeka na nastepna probe.
+            connectivity.reportFailure();
+            break;
+          }
+
+          // Serwer odrzucil operacje (np. ktos w miedzyczasie wydal ten material).
+          await queue.markFailed(operation.id, _mapDioError(e));
+          failedCount++;
+
+          final clientUuid = operation.payload['client_uuid'];
+          if (clientUuid is String) {
+            rejectedBatchUuids.add(clientUuid);
+          }
+        } catch (_) {
+          await queue.markFailed(operation.id, 'Nieoczekiwany błąd podczas wysyłania.');
+          failedCount++;
+        }
       }
-    }
-
-    // Po wyslaniu pobieramy aktualny stan z serwera, zeby kopia lokalna
-    // miala prawdziwe numery partii zamiast tymczasowych kodow OFF-.
-    if (sentCount > 0) {
-      try {
-        final raw = await batchRemoteDataSource.getBatchesRaw();
-        await cache.saveList(ApiCache.batchesKey, raw);
-      } catch (_) {
-        // Odswiezenie sie nie udalo - dane pobiora sie przy nastepnym wejsciu na liste.
+      if (sentCount > 0 || failedCount > 0) {
+        try {
+          final raw = await batchRemoteDataSource.getBatchesRaw();
+          await cache.saveList(ApiCache.batchesKey, raw);
+        } catch (_) {
+        }
       }
+
+      if (sentCount > 0 && failedCount == 0) {
+        _lastResultMessage = 'Zsynchronizowano $sentCount operacji.';
+      } else if (failedCount > 0) {
+        _lastResultMessage = 'Zsynchronizowano $sentCount, odrzucono $failedCount.';
+      }
+    } finally {
+      _isSyncing = false;
+      notifyListeners();
     }
-
-    _isSyncing = false;
-
-    if (sentCount > 0 && failedCount == 0) {
-      _lastResultMessage = 'Zsynchronizowano $sentCount operacji.';
-    } else if (failedCount > 0) {
-      _lastResultMessage = 'Zsynchronizowano $sentCount, odrzucono $failedCount.';
-    }
-
-    notifyListeners();
   }
 
   /// Ponawia operacje odrzucona wczesniej przez serwer.
   Future<void> retryOperation(String id) async {
     await queue.retry(id);
+    _lastResultMessage = null;
     notifyListeners();
     await syncNow();
   }
@@ -122,6 +148,7 @@ class SyncService extends ChangeNotifier {
   /// Usuwa operacje z kolejki bez wysylania (uzytkownik rezygnuje).
   Future<void> discardOperation(String id) async {
     await queue.remove(id);
+    _lastResultMessage = null;
     notifyListeners();
   }
 

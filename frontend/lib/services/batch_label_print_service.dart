@@ -16,6 +16,12 @@ class BatchLabelPrintService {
       throw StateError('Brak partii do wydruku.');
     }
 
+    // Kod OFF- jest tymczasowy i po synchronizacji zostanie zastapiony
+    // kodem z serwera, wiec wydrukowana etykieta przestalaby pasowac.
+    if (batches.any((batch) => batch.batchCode.startsWith('OFF-'))) {
+      throw StateError('Etykietę można wydrukować dopiero po synchronizacji partii.');
+    }
+
     await Printing.layoutPdf(
       name: batches.length == 1
           ? 'etykieta_${batches.first.batchCode}.pdf'
