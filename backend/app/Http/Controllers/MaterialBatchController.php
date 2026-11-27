@@ -119,6 +119,8 @@ class MaterialBatchController extends Controller
                 $targetBatch = MaterialBatch::query()
                     ->where('client_uuid', $data['target_batch_uuid'])
                     ->where('type', MaterialBatch::TYPE_MATERIAL)
+                    ->where('material_id', $data['material_id'])
+                    ->where('current_location_id', $data['location_id'])
                     ->where('status', MaterialBatch::STATUS_IN_STOCK)
                     ->first();
             }
@@ -189,6 +191,7 @@ class MaterialBatchController extends Controller
                 $targetBatch = MaterialBatch::query()
                     ->where('client_uuid', $data['target_batch_uuid'])
                     ->where('type', MaterialBatch::TYPE_WASTE)
+                    ->where('current_location_id', $data['location_id'])
                     ->where('status', MaterialBatch::STATUS_IN_STOCK)
                     ->first();
             }
