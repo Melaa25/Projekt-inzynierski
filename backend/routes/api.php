@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BackupController;
 use App\Http\Controllers\MaterialBatchController;
 use App\Http\Controllers\MaterialMovementController;
 use App\Http\Controllers\MaterialController;
@@ -53,6 +54,9 @@ Route::middleware('auth:sanctum')->group(function (): void {
 	});
 
 	Route::middleware('role:admin')->group(function (): void {
+		Route::get('backup/export', [BackupController::class, 'export']);
+		Route::post('backup/import', [BackupController::class, 'import']);
+
 		Route::apiResource('users', UserController::class)
 			->only(['index', 'store', 'update', 'destroy']);
 	});

@@ -6,6 +6,7 @@ import '../services/auth_service.dart';
 import 'auth/login_view.dart';
 import 'admin/users_admin_view.dart';
 import 'admin/material_types_admin_view.dart';
+import 'admin/backup_view.dart';
 import 'batches/batches_view.dart';
 import 'locations/locations_view.dart';
 import 'scanner/scanner_view.dart';
@@ -90,6 +91,19 @@ class HomeView extends StatelessWidget {
                               Navigator.of(context).push(
                                 MaterialPageRoute<void>(
                                   builder: (_) => const MaterialTypesAdminView(),
+                                ),
+                              );
+                            },
+                          ),
+                        if (authService.isAdmin)
+                          _DashboardTile(
+                            title: 'Kopia bazy',
+                            subtitle: 'Eksport i import danych',
+                            icon: Icons.storage_rounded,
+                            onTap: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const BackupView(),
                                 ),
                               );
                             },
@@ -348,6 +362,19 @@ class _AppDrawer extends StatelessWidget {
                       Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) => const MaterialTypesAdminView(),
+                        ),
+                      );
+                    },
+                  ),
+                if (authService.isAdmin)
+                  ListTile(
+                    leading: const Icon(Icons.storage_rounded),
+                    title: const Text('Kopia bazy danych'),
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const BackupView(),
                         ),
                       );
                     },

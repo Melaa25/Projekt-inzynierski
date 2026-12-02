@@ -14,6 +14,7 @@ import '../../services/report_remote_data_source.dart';
 import '../../services/report_repository.dart';
 import '../../services/report_repository_impl.dart';
 import '../../services/auth_service.dart';
+import '../../services/backup_service.dart';
 import '../../services/sync_service.dart';
 import '../../services/user_remote_data_source.dart';
 import '../../services/user_repository.dart';
@@ -90,6 +91,10 @@ Future<void> setupDependencies() async {
 
   getIt.registerLazySingleton<ReportRepository>(
     () => ReportRepositoryImpl(getIt<ReportRemoteDataSource>()),
+  );
+
+  getIt.registerLazySingleton<BackupService>(
+    () => BackupService(getIt<Dio>()),
   );
 
   getIt.registerLazySingleton<UserRemoteDataSource>(
